@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { JOURNEY_STOPS, floatIndexToProgress, progressToFloatIndex } from "@/lib/journey/stops";
 import type { JourneyScene } from "@/lib/journey/scene";
 import { ScrollTrigger } from "@/lib/gsap";
-import { getLenis } from "@/lib/lenis";
+import { getLenis, setScrollGate } from "@/lib/lenis";
+import { createJourneyStepper } from "@/lib/journey/stepper";
 
 /**
  * Scroll-driven 3D journey hero: Earth -> India -> Pune -> through the clouds
@@ -88,6 +89,18 @@ export function JourneyHero() {
           }
         },
       });
+
+      // one wheel / trackpad / touch gesture = one stop of travel (no Lenis under reduced motion: native scroll)
+      const lenis = getLenis();
+      if (lenis) {
+        const stopsPx = () => {
+          const top = track.getBoundingClientRect().top + window.scrollY;
+          const room = track.offsetHeight - window.innerHeight;
+          return JOURNEY_STOPS.map((_, i) => Math.round(top + room * floatIndexToProgress(i)));
+        };
+        setScrollGate(createJourneyStepper(lenis, stopsPx));
+        cleanups.push(() => setScrollGate(null));
+      }
 
       // stop the WebGL loop once the hero has scrolled away: frees the GPU for the rest of the page
       const io = new IntersectionObserver(([e]) => scene.setActive(e.isIntersecting));

@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { JOURNEY_STOPS, progressToFloatIndex, type JourneyStop } from "./stops";
 import {
-  puneTerrainTexture,
+  mapPinTexture,
+  litWindowTexture,
   cloudPuffTexture,
   glowSprite,
   paverTexture,
@@ -13,6 +14,8 @@ import {
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createEarthKit, SUN_DIR } from "./earth";
 import { buildSanctuary } from "./sanctuary";
+import { MAHARASHTRA_BORDER } from "./maharashtra";
+import { shadowBlobTexture } from "./textures2";
 
 /*
  * Scroll-driven cinematic journey:
@@ -130,6 +133,12 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
+  // night air on the ground: a deep navy sky and light haze so the city recedes instead of
+  // sitting as flat boxes on black. Density 0 in orbit; Earth's custom shaders ignore fog.
+  const SPACE_BG = new THREE.Color(0x000000);
+  const NIGHT_BG = new THREE.Color(0x0a1128);
+  const fog = new THREE.FogExp2(0x0d1630, 0);
+  scene.fog = fog;
 
   const camera = new THREE.PerspectiveCamera(46, 1, 0.05, 900);
   scene.add(camera);
@@ -208,29 +217,39 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
   const INTRO_TILT = 0.5;
   const INTRO_YAW = 0.55;
 
-  // --- Pune terrain decal (fades in as we get close) ---
-  const puneTex = puneTerrainTexture(lowPower ? 1 : 2);
-  puneTex.anisotropy = maxAniso;
-  const decalMat = new THREE.MeshBasicMaterial({
-    map: puneTex,
+  // --- Maharashtra border: a soft gold outline traced on the globe (geography stays the real map) ---
+  const borderPts: THREE.Vector3[] = [];
+  const ring = [...MAHARASHTRA_BORDER, MAHARASHTRA_BORDER[0]];
+  for (let i = 0; i < ring.length - 1; i++) {
+    const a = latLonToUnit(ring[i][1], ring[i][0]);
+    const b = latLonToUnit(ring[i + 1][1], ring[i + 1][0]);
+    // densify along the sphere so the tube never dips under the surface
+    for (let k = 0; k < 4; k++) borderPts.push(a.clone().lerp(b, k / 4).normalize().multiplyScalar(GLOBE_R * 1.0015));
+  }
+  const borderCurve = new THREE.CatmullRomCurve3(borderPts, true, "centripetal");
+  const borderSegs = borderPts.length * 3;
+  const borderMat = new THREE.MeshBasicMaterial({ color: 0xf2c46b, transparent: true, opacity: 0, depthWrite: false });
+  const borderGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xffc85a,
     transparent: true,
     opacity: 0,
     depthWrite: false,
+    blending: THREE.AdditiveBlending,
   });
-  const decal = new THREE.Mesh(new THREE.CircleGeometry(4.8, 64), decalMat);
-  decal.position.copy(puneLocal).multiplyScalar(GLOBE_R * 1.004);
-  decal.quaternion.setFromRotationMatrix(alignedBasis(puneLocal));
-  decal.renderOrder = 2;
-  globe.add(decal);
+  const border = new THREE.Mesh(new THREE.TubeGeometry(borderCurve, borderSegs, 0.018, 4, true), borderMat);
+  const borderGlow = new THREE.Mesh(new THREE.TubeGeometry(borderCurve, borderSegs, 0.07, 6, true), borderGlowMat);
+  border.renderOrder = borderGlow.renderOrder = 3;
+  globe.add(borderGlow, border);
 
-  // --- Pune pin: a tiny warm spark, no radar ring ---
+  // --- The one Pune pin, standing on its tip ---
   const beaconGlowTex = glowSprite("255,236,210");
-  const beacon = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: beaconGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.22 })
-  );
-  beacon.scale.set(0.85, 0.85, 1);
-  beacon.position.copy(puneLocal).multiplyScalar(GLOBE_R * 1.006);
-  globe.add(beacon);
+  const pinMat = new THREE.SpriteMaterial({ map: mapPinTexture(), transparent: true, opacity: 0, depthWrite: false });
+  const pin = new THREE.Sprite(pinMat);
+  pin.center.set(0.5, 0.03);
+  pin.scale.set(0.36, 0.5, 1);
+  pin.position.copy(puneLocal).multiplyScalar(GLOBE_R * 1.001);
+  pin.renderOrder = 4;
+  globe.add(pin);
 
   // --- Zurich -> Pune connection arc with a travelling pulse ---
   const zurichLocal = latLonToUnit(47.3769, 8.5417);
@@ -256,20 +275,6 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
   arcPulse.scale.set(1.1, 1.1, 1);
   globe.add(arcPulse);
 
-  // --- Gold light pillar rising from Pune ---
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: 0xe8d4a8,
-    transparent: true,
-    opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 5, 12, 1, true), beamMat);
-  beam.position.copy(puneLocal).multiplyScalar(GLOBE_R + 2.4);
-  beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), puneLocal);
-  globe.add(beam);
-
   // ===== Volumetric cloud deck (the descent) =====
   const deck = new THREE.Group();
   scene.add(deck);
@@ -284,9 +289,10 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     ([color, o]) => new THREE.SpriteMaterial({ map: puffTex, color, transparent: true, opacity: o, depthWrite: false })
   );
   const puffCount = lowPower ? 50 : 160;
-  const puffs: { s: THREE.Sprite; bx: number; seed: number }[] = [];
+  const puffs: { s: THREE.Sprite; bx: number; seed: number; o: number; r: number }[] = [];
   for (let i = 0; i < puffCount; i++) {
-    const s = new THREE.Sprite(puffMats[i % puffMats.length]);
+    // own material per puff so each can fade as the camera passes through it
+    const s = new THREE.Sprite(puffMats[i % puffMats.length].clone());
     const y = 22 + Math.pow(Math.random(), 0.7) * 78;
     const x = (Math.random() - 0.5) * 110;
     const z = -18 + Math.random() * 70;
@@ -294,7 +300,7 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     s.position.set(x, y, z);
     s.scale.set(sc, sc * (0.38 + Math.random() * 0.28), 1);
     deck.add(s);
-    puffs.push({ s, bx: x, seed: Math.random() * 100 });
+    puffs.push({ s, bx: x, seed: Math.random() * 100, o: s.material.opacity, r: sc });
   }
 
   // Camera-attached whiteout quad — peaks mid-descent to hide the world swap
@@ -310,6 +316,7 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
   white.renderOrder = 999;
   white.visible = false;
   camera.add(white);
+  let whiteLevel = 0;
 
   // ===== Ground world: the ABTC campus at night =====
   const campus = new THREE.Group();
@@ -317,6 +324,7 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
 
   const paver = paverTexture();
   paver.repeat.set(34, 22);
+  paver.anisotropy = maxAniso; // without it the tile grid shimmers (reads as flicker) at grazing angles
   const plaza = new THREE.Mesh(new THREE.PlaneGeometry(170, 110), std(0xb3ac9d, 0.95, 0, { map: paver }));
   plaza.rotation.x = -Math.PI / 2;
   plaza.position.set(0, 0, 22);
@@ -328,6 +336,7 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
   const stoneUpper = limestoneTexture(lowPower ? 1 : 2);
   stoneUpper.anisotropy = maxAniso;
   stoneUpper.repeat.set(5, 2);
+  const litWindow = litWindowTexture();
   const mats = {
     facade: new THREE.MeshStandardMaterial({ map: stoneMap, color: 0xe6e0d4, roughness: 0.92, metalness: 0.02 }),
     facadeUpper: new THREE.MeshStandardMaterial({ map: stoneUpper, color: 0xefeae0, roughness: 0.88, metalness: 0.02 }),
@@ -337,13 +346,17 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     graphite: std(0x2e2c28, 0.65, 0.25),
     gold: std(0xb89a5a, 0.4, 0.55),
     goldGlow: new THREE.MeshStandardMaterial({ color: 0xc4a56a, emissive: 0x8a7040, emissiveIntensity: 0.55 }),
+    // a lit room behind glass: warm gradient, mullions and blinds instead of a flat beige panel
     windowLit: new THREE.MeshStandardMaterial({
-      color: 0x2a241c,
-      emissive: 0xe8c48a,
-      emissiveIntensity: 0.55,
-      roughness: 0.18,
-      metalness: 0.15,
+      color: 0x15120e,
+      map: litWindow,
+      emissive: 0xffffff,
+      emissiveMap: litWindow,
+      emissiveIntensity: 0.62,
+      roughness: 0.12,
+      metalness: 0.2,
     }),
+    soil: std(0x2a2118, 1),
     glass: new THREE.MeshPhysicalMaterial({
       color: 0x2c2824,
       roughness: 0.08,
@@ -384,14 +397,14 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
 
   // ground-floor windows, recessed, bronze frames, warm interior
   for (const x of [-4.4, -8.1, 4.4, 8.1]) {
-    box(bld, [2.4, 2.05, 0.12], mats.bronze, [x, 1.05, 6.12]);
-    box(bld, [2.05, 1.7, 0.06], mats.windowLit, [x, 1.22, 6.18]);
+    box(bld, [2.4, 2.05, 0.12], mats.bronze, [x, 1.05, 6.2]);
+    box(bld, [2.05, 1.7, 0.06], mats.windowLit, [x, 1.22, 6.25]);
     box(bld, [2.5, 0.1, 0.22], mats.facade, [x, 1.0, 6.22]);
   }
   // upper windows flanking the sign
   for (const x of [-9.6, -7.9, 7.9, 9.6]) {
-    box(bld, [1.35, 1.85, 0.1], mats.bronze, [x, IH + 1.55, 6.16]);
-    box(bld, [1.12, 1.55, 0.06], mats.windowLit, [x, IH + 1.7, 6.2]);
+    box(bld, [1.35, 1.85, 0.1], mats.bronze, [x, IH + 1.55, 6.2]);
+    box(bld, [1.12, 1.55, 0.06], mats.windowLit, [x, IH + 1.7, 6.25]);
   }
 
   // --- Main sign ---
@@ -433,19 +446,46 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
   const leafR = makeLeaf(1.43, -1);
 
   // --- Trees, planters, lamps ---
+  // lumpy leaf clumps: icosahedra with their surface pushed in and out, shaded smooth
+  const canopyGeos = [0, 1, 2].map((seed) => {
+    const geo = new THREE.IcosahedronGeometry(0.75, 3);
+    const p = geo.attributes.position as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const n = Math.sin(v.x * 7 + seed) * Math.sin(v.y * 6.3 - seed) * Math.sin(v.z * 7.7 + seed * 2);
+      v.multiplyScalar(1 + 0.13 * n);
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  });
+  const leafMats = [0x3e6234, 0x2f5029, 0x4a6e3a].map((c) => std(c, 0.82));
+  const shadowGeo = new THREE.PlaneGeometry(1, 1);
+  const shadowMat = new THREE.MeshBasicMaterial({ map: shadowBlobTexture(), transparent: true, depthWrite: false, opacity: 0.85 });
   const makeTree = (pos: V3, s = 1) => {
     const g = group(campus, pos);
     g.scale.setScalar(s);
     box(g, [1.0, 0.55, 1.0], mats.graphite, [0, 0, 0]);
     box(g, [1.06, 0.07, 1.06], mats.gold, [0, 0.55, 0]);
-    cyl(g, 0.09, 0.13, 1.4, mats.trunk, [0, 0.6, 0], 8);
-    const geo = new THREE.IcosahedronGeometry(0.75, 1);
-    for (let i = 0; i < 7; i++) {
-      const b = new THREE.Mesh(geo, i % 2 ? mats.leaf : mats.leafDark);
-      b.position.set((Math.random() - 0.5) * 0.85, 1.9 + (Math.random() - 0.35) * 0.9, (Math.random() - 0.5) * 0.85);
-      b.scale.setScalar(0.65 + Math.random() * 0.55);
+    box(g, [0.94, 0.02, 0.94], mats.soil, [0, 0.62, 0]);
+    cyl(g, 0.07, 0.12, 1.45, mats.trunk, [0, 0.62, 0], 14);
+    // canopy: many small, irregular leaf clumps instead of a few faceted balls
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * 0.62;
+      const b = new THREE.Mesh(canopyGeos[i % canopyGeos.length], leafMats[i % leafMats.length]);
+      b.position.set(Math.cos(a) * r, 1.75 + Math.random() * 0.95 - r * 0.35, Math.sin(a) * r);
+      b.scale.setScalar(0.42 + Math.random() * 0.3);
+      b.rotation.set(Math.random() * 3, Math.random() * 3, 0);
       g.add(b);
     }
+    // soft contact shadow on the plaza
+    const sh = new THREE.Mesh(shadowGeo, shadowMat);
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = 0.02;
+    sh.scale.setScalar(2.1);
+    g.add(sh);
     return g;
   };
   makeTree([-5.3, 0, 8.6], 1.05);
@@ -550,20 +590,30 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
   const camLook = stops.map((s) => new THREE.Vector3(...s.look));
   const fovs = stops.map((s) => s.fov ?? 46);
 
-  // The India stop is framed from the globe itself (not hand-tuned numbers) so the
-  // whole subcontinent fits in view, offset to the left of the narrative card.
-  const INDIA_IDX = stops.findIndex((s) => s.id === "india");
-  const indiaN = latLonToUnit(24, 80).applyQuaternion(globeBaseQ);
-  const indiaSurface = GLOBE_CENTER.clone().addScaledVector(indiaN, GLOBE_R);
-  const indiaRight = new THREE.Vector3().crossVectors(indiaN.clone().negate(), yAxis).normalize();
-  const INDIA_DIST = 52;
-  function frameIndia(aspect: number) {
-    if (INDIA_IDX < 0) return;
-    camPos[INDIA_IDX].copy(indiaSurface).addScaledVector(indiaN, INDIA_DIST);
-    // landscape: shift the view right so India sits in the left half, clear of the card
-    const halfW = INDIA_DIST * Math.tan(THREE.MathUtils.degToRad(fovs[INDIA_IDX] / 2)) * aspect;
-    const shift = aspect > 1.1 ? halfW * 0.42 : 0;
-    camLook[INDIA_IDX].copy(indiaSurface).addScaledVector(indiaRight, shift);
+  // The India and Pune stops are framed from the globe itself (not hand-tuned numbers):
+  // the camera looks straight down at the region, offset away from the narrative card.
+  // `side` is where the region should sit on screen in landscape (-1 left, 1 right).
+  const framed = [
+    { id: "india", lat: 24, lon: 80, dist: 52, side: -0.42 },
+    { id: "pune", lat: 19.2, lon: 76.2, dist: 21, side: 0.24 }, // Maharashtra centre
+  ].flatMap((r) => {
+    const idx = stops.findIndex((s) => s.id === r.id);
+    if (idx < 0) return [];
+    const n = latLonToUnit(r.lat, r.lon).applyQuaternion(globeBaseQ);
+    const surface = GLOBE_CENTER.clone().addScaledVector(n, GLOBE_R);
+    const right = new THREE.Vector3().crossVectors(n.clone().negate(), yAxis).normalize();
+    const up = new THREE.Vector3().crossVectors(right, n.clone().negate()).normalize();
+    return [{ ...r, idx, n, surface, right, up }];
+  });
+  function frameStops(aspect: number) {
+    for (const r of framed) {
+      camPos[r.idx].copy(r.surface).addScaledVector(r.n, r.dist);
+      const halfH = r.dist * Math.tan(THREE.MathUtils.degToRad(fovs[r.idx] / 2));
+      camLook[r.idx].copy(r.surface);
+      // landscape: slide sideways clear of the card; portrait: lift the region above the bottom card
+      if (aspect > 1.1) camLook[r.idx].addScaledVector(r.right, -r.side * halfH * aspect);
+      else camLook[r.idx].addScaledVector(r.up, -halfH * 0.32);
+    }
   }
 
   let target = 0;
@@ -584,8 +634,9 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     // weighted segments: the final leg through the doors gets extra scroll room
     const f = Math.min(n - 1e-6, progressToFloatIndex(p));
     const i = Math.floor(f);
-    // dwell at each stop: travel happens in the middle of each segment
-    const t = easeInOut(smooth(0.08, 0.92, f - i));
+    // linear within a leg: the scroll stepper already eases each gesture stop-to-stop, and a
+    // second dwell+ease here tripled peak speed, blinking the descent through the clouds
+    const t = f - i;
     tmpPos.lerpVectors(camPos[i], camPos[i + 1], t);
     tmpLook.lerpVectors(camLook[i], camLook[i + 1], t);
     poseFov = fovs[i] + (fovs[i + 1] - fovs[i]) * t;
@@ -599,7 +650,7 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     fovBoost = camera.aspect < 0.75 ? 16 : camera.aspect < 1.1 ? 8 : 0;
-    frameIndia(camera.aspect);
+    frameStops(camera.aspect);
     camera.updateProjectionMatrix();
   }
   resize();
@@ -665,6 +716,11 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     roll += (rollTarget - roll) * Math.min(1, dt * 3.0);
     camera.rotateZ(roll);
     camera.fov = poseFov + fovBoost;
+    // tight depth range per world: the 0.05..900 range left too little depth precision on the
+    // campus, so near-coplanar surfaces (floor over plaza, frames on walls) z-fought and flickered
+    const inSpace = camera.position.y > 60;
+    camera.near = inSpace ? 0.5 : 0.15;
+    camera.far = inSpace ? 900 : 240;
     camera.updateProjectionMatrix();
     // exposure warms up as we step inside
     // eye adaptation: step from the dark plaza into the bright hall, then settle
@@ -677,6 +733,8 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     moon.intensity = 2.4 - 1.95 * groundMix;
     fill.intensity = 0.5 - 0.44 * groundMix;
     hemi.intensity = 0.6 - 0.5 * groundMix;
+    (scene.background as THREE.Color).copy(SPACE_BG).lerp(NIGHT_BG, groundMix);
+    fog.density = 0.0065 * groundMix * (1 - 0.6 * smooth(3.3, 3.9, f)); // thinner indoors
 
     // slow idle motion
     stars.rotation.y = el * 0.003;
@@ -691,12 +749,15 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     earthKit.update(el, f, camera);
     sanctuary.update(el, f);
 
-    // Pune light pillar breathes as it comes alive
-    beamMat.opacity = 0.08 * smooth(1.2, 1.6, f) * (1 - smooth(1.95, 2.35, f));
-
-    // Pune terrain + tiny pin reveal on approach
-    decalMat.opacity = smooth(1.15, 1.85, f);
-    beacon.material.opacity = (0.12 + 0.08 * Math.abs(Math.sin(el * 1.2))) * (1 - smooth(1.5, 2.0, f) * 0.7);
+    // Maharashtra outline draws in after the India frame, the pin lands just after it,
+    // and both clear before the dive into the clouds
+    const leave = 1 - smooth(2.05, 2.4, f);
+    const outline = smooth(1.25, 1.75, f) * leave;
+    borderMat.opacity = 0.7 * outline;
+    borderGlowMat.opacity = (0.16 + 0.04 * Math.sin(el * 1.4)) * outline;
+    border.visible = borderGlow.visible = outline > 0.01;
+    pinMat.opacity = smooth(1.5, 1.85, f) * leave;
+    pin.visible = pinMat.opacity > 0.01;
     // arc tells the Zurich story in orbit, then clears so India reads cleanly
     const arcVis = 1 - smooth(0.45, 0.85, f);
     arc.visible = arcPulse.visible = arcVis > 0.01;
@@ -710,12 +771,17 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     // cloud deck drift
     for (const p of puffs) {
       p.s.position.x = p.bx + Math.sin(el * 0.05 + p.seed) * 2.2;
+      // fade a puff out as the lens reaches it, so it never fills the screen for a single frame
+      p.s.material.opacity = p.o * smooth(p.r * 0.25, p.r * 0.7, p.s.position.distanceTo(camera.position));
     }
 
     // whiteout through the heart of the cloud deck (descent only)
     const cy = camera.position.y;
     const g = Math.exp(-Math.pow((cy - 60) / 17, 2));
-    whiteMat.opacity = g * 0.96;
+    // smoothed in time: a one-gesture step crosses the cloud band in ~3 frames, and keyed on
+    // altitude alone that read as a white blink. Fast attack, slow release = a soft veil instead.
+    whiteLevel += (g - whiteLevel) * Math.min(1, dt * (g > whiteLevel ? 14 : 3));
+    whiteMat.opacity = whiteLevel * 0.96;
     white.visible = whiteMat.opacity > 0.01;
 
     // swap worlds behind the whiteout

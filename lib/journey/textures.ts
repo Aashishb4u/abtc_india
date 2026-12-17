@@ -348,140 +348,6 @@ export function earthCloudsTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Detailed circular satellite/topographic overlay for Pune, Maharashtra. */
-export function puneTerrainTexture(scale = 1): THREE.CanvasTexture {
-  const S = 1024;
-  const { c, ctx } = makeCanvas(S * scale, S * scale);
-  ctx.scale(scale, scale);
-  const cx = S / 2;
-  const cy = S / 2;
-
-  // --- Realistic night-satellite look: earthy terrain base fading into the globe ---
-  const baseGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, S * 0.48);
-  baseGrad.addColorStop(0, "rgba(34, 32, 24, 0.96)");
-  baseGrad.addColorStop(0.55, "rgba(30, 30, 22, 0.88)");
-  baseGrad.addColorStop(0.82, "rgba(26, 28, 22, 0.35)");
-  baseGrad.addColorStop(1, "rgba(26, 28, 22, 0)");
-  ctx.fillStyle = baseGrad;
-  ctx.beginPath();
-  ctx.arc(cx, cy, S * 0.49, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Clip to circle
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, S * 0.46, 0, Math.PI * 2);
-  ctx.clip();
-
-  // Terrain mottling — dark olive/brown patches (Sahyadri hills west & south)
-  const rand = (() => {
-    let s = 42;
-    return () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  })();
-  for (let i = 0; i < 160; i++) {
-    const a = rand() * Math.PI * 2;
-    const d = Math.pow(rand(), 0.6) * S * 0.44;
-    const px = cx + Math.cos(a) * d;
-    const py = cy + Math.sin(a) * d;
-    const r = 14 + rand() * 46;
-    const westBias = px < cx - 60 || py > cy + 120;
-    const g = ctx.createRadialGradient(px, py, 0, px, py, r);
-    const tone = westBias
-      ? `rgba(${38 + (rand() * 14) | 0}, ${44 + (rand() * 12) | 0}, ${26 + (rand() * 8) | 0},`
-      : `rgba(${52 + (rand() * 16) | 0}, ${46 + (rand() * 12) | 0}, ${34 + (rand() * 10) | 0},`;
-    g.addColorStop(0, `${tone} ${0.16 + rand() * 0.2})`);
-    g.addColorStop(1, `${tone} 0)`);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Mula-Mutha River — dark, subtly reflective, no neon
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx - 380, cy - 110);
-  ctx.bezierCurveTo(cx - 180, cy - 40, cx - 80, cy + 45, cx + 10, cy + 10);
-  ctx.bezierCurveTo(cx + 120, cy - 30, cx + 220, cy + 35, cx + 390, cy - 15);
-  ctx.strokeStyle = "rgba(22, 36, 44, 0.9)";
-  ctx.lineWidth = 11;
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(96, 132, 148, 0.4)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  // Pavana / Mula northern tributary
-  ctx.beginPath();
-  ctx.moveTo(cx - 290, cy - 280);
-  ctx.quadraticCurveTo(cx - 110, cy - 120, cx + 10, cy + 10);
-  ctx.strokeStyle = "rgba(24, 38, 46, 0.85)";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.restore();
-
-  // City light field — warm sodium-lamp clusters, dense near the centre
-  for (let i = 0; i < 1500; i++) {
-    const a = rand() * Math.PI * 2;
-    const d = Math.pow(rand(), 1.7) * S * 0.42;
-    const px = cx + Math.cos(a) * d;
-    const py = cy + Math.sin(a) * d * 0.92;
-    const warm = rand();
-    ctx.fillStyle =
-      warm > 0.82
-        ? `rgba(255, 244, 214, ${0.28 + rand() * 0.3})`
-        : `rgba(255, ${190 + (rand() * 40) | 0}, ${140 + (rand() * 40) | 0}, ${0.14 + rand() * 0.28})`;
-    const r = rand() * 1.7 + 0.5;
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Arterial highways — faint warm threads, no neon
-  const arteries: [number, number, number, number][] = [
-    [cx - 340, cy - 310, cx, cy],
-    [cx, cy, cx + 340, cy - 190],
-    [cx, cy, cx + 350, cy + 160],
-    [cx, cy, cx - 40, cy + 360],
-    [cx, cy, cx - 320, cy + 80],
-  ];
-  ctx.save();
-  for (const [x1, y1, x2, y2] of arteries) {
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.strokeStyle = "rgba(210, 180, 140, 0.18)";
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // tiny pin at the hub — a location marker, not a radar ring
-  const pin = ctx.createRadialGradient(cx, cy, 0, cx, cy, 14);
-  pin.addColorStop(0, "rgba(255, 236, 210, 0.7)");
-  pin.addColorStop(0.45, "rgba(232, 200, 150, 0.28)");
-  pin.addColorStop(1, "rgba(232, 200, 150, 0)");
-  ctx.fillStyle = pin;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-  ctx.fill();
-
-  // one quiet place label; district names crowded the close-up and fought the card
-  ctx.textAlign = "center";
-  ctx.font = "700 22px Montserrat, Arial, sans-serif";
-  ctx.fillStyle = "rgba(236, 230, 214, 0.7)";
-  ctx.fillText("PUNE · MAHARASHTRA", cx, cy + 150);
-  ctx.font = "600 13px Montserrat, Arial, sans-serif";
-  ctx.fillStyle = "rgba(220, 214, 200, 0.5)";
-  ctx.fillText("ABTC & CIDESCO ACADEMIC CLUSTER", cx, cy + 174);
-
-  ctx.restore();
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
-
 /** Soft multi-lobe volumetric cloud puff texture for the 3D cloud deck. */
 export function cloudPuffTexture(): THREE.CanvasTexture {
   const S = 512;
@@ -543,6 +409,67 @@ export function glowSprite(color = "7,153,232"): THREE.CanvasTexture {
   g.addColorStop(1, `rgba(${color},0)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Lit window seen at night: warm room glow, two panes, a transom and half-drawn blinds. */
+export function litWindowTexture(): THREE.CanvasTexture {
+  const W = 256;
+  const H = 256;
+  const { c, ctx } = makeCanvas(W, H);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#5a4026");
+  g.addColorStop(0.45, "#c8964f");
+  g.addColorStop(1, "#f3d29a");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // ceiling light pool
+  const pool = ctx.createRadialGradient(W * 0.5, H * 0.35, 4, W * 0.5, H * 0.35, W * 0.6);
+  pool.addColorStop(0, "rgba(255, 236, 196, 0.55)");
+  pool.addColorStop(1, "rgba(255, 236, 196, 0)");
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, 0, W, H);
+  // blinds over the top third
+  for (let y = 0; y < H * 0.34; y += 7) {
+    ctx.fillStyle = "rgba(40, 26, 14, 0.38)";
+    ctx.fillRect(0, y, W, 3);
+  }
+  // mullion + transom
+  ctx.fillStyle = "#2b2116";
+  ctx.fillRect(W / 2 - 4, 0, 8, H);
+  ctx.fillRect(0, H * 0.34, W, 7);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Map pin (gold teardrop, navy core). Tip sits at the bottom-centre of the canvas. */
+export function mapPinTexture(): THREE.CanvasTexture {
+  const W = 128;
+  const H = 176;
+  const { c, ctx } = makeCanvas(W, H);
+  const cx = W / 2;
+  const r = 44;
+  const cy = r + 14;
+  ctx.shadowColor = "rgba(255, 210, 120, 0.55)";
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, Math.PI * 0.82, Math.PI * 0.18);
+  ctx.lineTo(cx, H - 6);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, cy - r, 0, H);
+  g.addColorStop(0, "#ffe3a3");
+  g.addColorStop(1, "#d9a84e");
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.4, 0, Math.PI * 2);
+  ctx.fillStyle = "#17145b";
+  ctx.fill();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;

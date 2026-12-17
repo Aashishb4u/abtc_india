@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Lenis from "lenis";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useIntro } from "@/lib/intro";
-import { setLenis } from "@/lib/lenis";
+import { scrollGate, setLenis } from "@/lib/lenis";
 
 /**
  * Lenis smooth scroll driven by the GSAP ticker so ScrollTrigger stays in
@@ -22,6 +22,7 @@ export function SmoothScroll() {
       // lerp follows the wheel continuously; a fixed duration restarts its curve on every tick and feels sticky
       lerp: 0.1,
       smoothWheel: true,
+      virtualScroll: scrollGate,
       wheelMultiplier: 1.0,
       touchMultiplier: 1.2,
       anchors: { offset: -110, duration: 1.4 },
