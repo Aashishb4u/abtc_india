@@ -62,6 +62,8 @@ export function JourneyHero() {
         trigger: track,
         start: "top top",
         end: "bottom bottom",
+        // created after an async import: refresh it first, as the first section on the page
+        refreshPriority: -1,
         onUpdate: (self) => {
           scene.setProgress(self.progress);
           const floatIdx = progressToFloatIndex(self.progress);
@@ -87,16 +89,23 @@ export function JourneyHero() {
         },
       });
 
+      // stop the WebGL loop once the hero has scrolled away: frees the GPU for the rest of the page
+      const io = new IntersectionObserver(([e]) => scene.setActive(e.isIntersecting));
+      io.observe(track);
+
       const onMove = (e: PointerEvent) => {
         scene.setPointer((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
       };
       const onResize = () => scene.resize();
-      window.addEventListener("pointermove", onMove, { passive: true });
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        window.addEventListener("pointermove", onMove, { passive: true });
+      }
       window.addEventListener("resize", onResize, { passive: true });
 
       cleanups.push(() => {
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("resize", onResize);
+        io.disconnect();
         st.kill();
         scene.dispose();
         sceneRef.current = null;

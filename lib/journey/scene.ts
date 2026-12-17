@@ -55,6 +55,8 @@ export interface JourneyScene {
   /** -1..1 pointer position for subtle parallax. */
   setPointer: (x: number, y: number) => void;
   resize: () => void;
+  /** Pause rendering while the hero is off-screen so the rest of the page scrolls freely. */
+  setActive: (on: boolean) => void;
   dispose: () => void;
   stops: JourneyStop[];
 }
@@ -548,6 +550,22 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
   const camLook = stops.map((s) => new THREE.Vector3(...s.look));
   const fovs = stops.map((s) => s.fov ?? 46);
 
+  // The India stop is framed from the globe itself (not hand-tuned numbers) so the
+  // whole subcontinent fits in view, offset to the left of the narrative card.
+  const INDIA_IDX = stops.findIndex((s) => s.id === "india");
+  const indiaN = latLonToUnit(24, 80).applyQuaternion(globeBaseQ);
+  const indiaSurface = GLOBE_CENTER.clone().addScaledVector(indiaN, GLOBE_R);
+  const indiaRight = new THREE.Vector3().crossVectors(indiaN.clone().negate(), yAxis).normalize();
+  const INDIA_DIST = 52;
+  function frameIndia(aspect: number) {
+    if (INDIA_IDX < 0) return;
+    camPos[INDIA_IDX].copy(indiaSurface).addScaledVector(indiaN, INDIA_DIST);
+    // landscape: shift the view right so India sits in the left half, clear of the card
+    const halfW = INDIA_DIST * Math.tan(THREE.MathUtils.degToRad(fovs[INDIA_IDX] / 2)) * aspect;
+    const shift = aspect > 1.1 ? halfW * 0.42 : 0;
+    camLook[INDIA_IDX].copy(indiaSurface).addScaledVector(indiaRight, shift);
+  }
+
   let target = 0;
   let current = 0;
   let currentVel = 0;
@@ -581,6 +599,7 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     fovBoost = camera.aspect < 0.75 ? 16 : camera.aspect < 1.1 ? 8 : 0;
+    frameIndia(camera.aspect);
     camera.updateProjectionMatrix();
   }
   resize();
@@ -590,8 +609,10 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
   let el = 0;
   let raf = 0;
   let readySent = false;
+  let running = true;
 
   function tick() {
+    if (!running) return;
     raf = requestAnimationFrame(tick);
     const now = performance.now();
     const dt = Math.min((now - lastT) / 1000, 0.1);
@@ -671,18 +692,20 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     sanctuary.update(el, f);
 
     // Pune light pillar breathes as it comes alive
-    beamMat.opacity = 0.08 * smooth(0.65, 1.3, f) * (1 - smooth(1.95, 2.35, f));
+    beamMat.opacity = 0.08 * smooth(1.2, 1.6, f) * (1 - smooth(1.95, 2.35, f));
 
     // Pune terrain + tiny pin reveal on approach
     decalMat.opacity = smooth(1.15, 1.85, f);
     beacon.material.opacity = (0.12 + 0.08 * Math.abs(Math.sin(el * 1.2))) * (1 - smooth(1.5, 2.0, f) * 0.7);
-    // arc fades away once we commit to India
-    const arcVis = 1 - smooth(1.3, 1.9, f);
+    // arc tells the Zurich story in orbit, then clears so India reads cleanly
+    const arcVis = 1 - smooth(0.45, 0.85, f);
+    arc.visible = arcPulse.visible = arcVis > 0.01;
     (arc.material as THREE.MeshBasicMaterial).opacity = 0.22 * arcVis;
     arcPulse.material.opacity = 0.28 * arcVis;
     arcPulse.position.copy(arcCurve.getPoint((el * 0.1) % 1));
     // orbital cloud layer thins out for the Pune close-up
-    earthKit.setCloudOpacity(1 - smooth(1.2, 1.9, f));
+    // thin over India so the coastline reads, gone for the Pune close-up
+    earthKit.setCloudOpacity(1 - 0.75 * smooth(0.45, 0.95, f) - 0.25 * smooth(1.2, 1.7, f));
 
     // cloud deck drift
     for (const p of puffs) {
@@ -720,6 +743,15 @@ export function createJourneyScene(canvas: HTMLCanvasElement, opts: JourneyScene
     stops,
     setProgress(p) {
       target = Math.min(1, Math.max(0, p));
+    },
+    setActive(on) {
+      if (on === running) return;
+      running = on;
+      cancelAnimationFrame(raf);
+      if (on) {
+        lastT = performance.now(); // no time jump after a pause
+        tick();
+      }
     },
     setPointer(x, y) {
       pointer.set(x, y);

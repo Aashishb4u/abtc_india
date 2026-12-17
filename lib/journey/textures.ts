@@ -420,7 +420,7 @@ export function puneTerrainTexture(scale = 1): THREE.CanvasTexture {
   ctx.restore();
 
   // City light field — warm sodium-lamp clusters, dense near the centre
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < 1500; i++) {
     const a = rand() * Math.PI * 2;
     const d = Math.pow(rand(), 1.7) * S * 0.42;
     const px = cx + Math.cos(a) * d;
@@ -465,20 +465,12 @@ export function puneTerrainTexture(scale = 1): THREE.CanvasTexture {
   ctx.arc(cx, cy, 14, 0, Math.PI * 2);
   ctx.fill();
 
-  // City district labels — quiet map annotations
-  ctx.font = "600 15px Manrope, Arial, sans-serif";
-  ctx.fillStyle = "rgba(236, 232, 220, 0.45)";
+  // one quiet place label; district names crowded the close-up and fought the card
   ctx.textAlign = "center";
-  ctx.fillText("SHIVAJINAGAR", cx - 85, cy - 75);
-  ctx.fillText("KOREGAON PARK", cx + 115, cy - 55);
-  ctx.fillText("DECCAN GYMKHANA", cx - 95, cy + 70);
-  ctx.fillText("VIMAN NAGAR", cx + 165, cy - 125);
-  ctx.fillText("KOTHRUD", cx - 190, cy + 35);
-
-  ctx.font = "700 22px Playfair Display, Georgia, serif";
+  ctx.font = "700 22px Montserrat, Arial, sans-serif";
   ctx.fillStyle = "rgba(236, 230, 214, 0.7)";
   ctx.fillText("PUNE · MAHARASHTRA", cx, cy + 150);
-  ctx.font = "600 13px Manrope, Arial, sans-serif";
+  ctx.font = "600 13px Montserrat, Arial, sans-serif";
   ctx.fillStyle = "rgba(220, 214, 200, 0.5)";
   ctx.fillText("ABTC & CIDESCO ACADEMIC CLUSTER", cx, cy + 174);
 

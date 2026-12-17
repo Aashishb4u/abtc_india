@@ -19,8 +19,8 @@ export function SmoothScroll() {
     if (reduce) return;
 
     const lenis = new Lenis({
-      duration: 1.25,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      // lerp follows the wheel continuously; a fixed duration restarts its curve on every tick and feels sticky
+      lerp: 0.1,
       smoothWheel: true,
       wheelMultiplier: 1.0,
       touchMultiplier: 1.2,
@@ -33,8 +33,8 @@ export function SmoothScroll() {
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
-    // Smooth lag compensation: catches up smoothly over drops instead of hard-jumping
-    gsap.ticker.lagSmoothing(500, 33);
+    // Lenis owns the timing; GSAP lag smoothing would make scroll and ScrollTrigger drift apart after a dropped frame
+    gsap.ticker.lagSmoothing(0);
 
     return () => {
       gsap.ticker.remove(tick);

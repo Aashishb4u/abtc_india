@@ -19,7 +19,7 @@ const config: Config = {
         "secondary-fixed": "#cde5ff",
       },
       fontFamily: {
-        display: ["var(--font-display)", "serif"],
+        display: ["var(--font-display)", "system-ui", "sans-serif"],
         body: ["var(--font-body)", "sans-serif"],
       },
       boxShadow: {

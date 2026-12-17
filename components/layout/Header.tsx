@@ -65,14 +65,14 @@ export function Header() {
         {/* Navigation bar — navy glass over the scene */}
         <div className="nav-glass relative text-white">
           <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-            <Link href="/" aria-label="ABTC India home" className="flex items-center gap-2 md:hidden">
+            <Link href="/" aria-label="ABTC India home" className="flex items-center gap-2 lg:hidden">
               <img src={IMAGES.logo} alt="" className="h-9 w-auto object-contain" />
               <span className="font-display text-sm font-bold tracking-wide">ABTC INDIA</span>
             </Link>
 
             <button
               onClick={() => setOpen(true)}
-              className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 transition-all hover:bg-white/10 active:scale-95 md:hidden"
+              className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 transition-all hover:bg-white/10 active:scale-95 lg:hidden"
               aria-label="Open navigation"
             >
               <Icon name="menu" className="text-xl text-electric-blue" />
@@ -83,14 +83,14 @@ export function Header() {
               initial={false}
               animate={{ width: compact ? 210 : 0, opacity: compact ? 1 : 0 }}
               transition={{ duration: 0.55, ease: EASE }}
-              className="hidden items-center gap-2.5 overflow-hidden md:flex"
+              className="hidden items-center gap-2.5 overflow-hidden lg:flex"
             >
               <img src={IMAGES.logo} alt="" className="h-9 w-auto shrink-0 object-contain" />
-              <span className="whitespace-nowrap font-display text-sm font-bold">ABTC INDIA</span>
+              <span className="hidden whitespace-nowrap font-display text-sm font-bold xl:inline">ABTC INDIA</span>
             </motion.div>
 
             <nav
-              className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 text-[12px] font-semibold uppercase tracking-[0.14em] md:flex"
+              className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.1em] lg:flex xl:text-[12px]"
               onMouseLeave={() => setHover(null)}
             >
               {NAV.map((item) => {
@@ -107,7 +107,7 @@ export function Header() {
                     <Link
                       href={item.href}
                       className={cn(
-                        "relative flex items-center gap-0.5 px-3.5 py-2 transition-colors",
+                        "relative flex items-center gap-0.5 px-2.5 py-2 transition-colors xl:px-3.5",
                         active ? "text-white" : "text-white/75 hover:text-white"
                       )}
                     >
@@ -160,13 +160,14 @@ export function Header() {
               })}
             </nav>
 
-            <Magnetic strength={0.25} className="hidden md:block">
+            <Magnetic strength={0.25} className="hidden lg:block">
               <Link
                 href="/education"
                 className="btn-shimmer inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-electric-blue to-electric-dark px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition-shadow hover:shadow-glow"
               >
                 <Icon name="verified" filled className="text-sm" />
-                <span>Verify Diploma</span>
+                {/* label only where the centred nav leaves room for it */}
+                <span className="sr-only xl:not-sr-only">Verify Diploma</span>
               </Link>
             </Magnetic>
           </div>

@@ -412,7 +412,8 @@ export function createEarthKit({ globe, scene, center, radius, lowPower, maxAnis
     cloudUniforms.uTime.value = el;
 
     // micro-detail fades in as we descend toward India (4K map would blur otherwise)
-    earthUniforms.uDetail.value = THREE.MathUtils.smoothstep(f, 0.55, 1.5);
+    // kept off at the India stop, where it only adds mottling over the outline
+    earthUniforms.uDetail.value = THREE.MathUtils.smoothstep(f, 1.1, 1.7);
     earthUniforms.uNightGlow.value = 1.6;
     // atmosphere thins out as we commit to the ground
     atmoMat.uniforms.uStrength.value = 1 - 0.55 * THREE.MathUtils.smoothstep(f, 1.2, 2.0);
@@ -426,7 +427,7 @@ export function createEarthKit({ globe, scene, center, radius, lowPower, maxAnis
     flare.position.copy(center).addScaledVector(side, radius * 1.015);
     bloom.position.copy(flare.position);
     const k = camDist / 140;
-    const fade = 1 - THREE.MathUtils.smoothstep(f, 0.35, 1.15);
+    const fade = 1 - THREE.MathUtils.smoothstep(f, 0.3, 0.85);
     const pulse = 0.94 + 0.06 * Math.sin(el * 0.8);
     flare.scale.setScalar(36 * k * pulse);
     bloom.scale.setScalar(120 * k);
@@ -441,7 +442,7 @@ export function createEarthKit({ globe, scene, center, radius, lowPower, maxAnis
       }
       r.g.rotation.y = el * r.speed * 0.15;
     }
-    const ringFade = 1 - THREE.MathUtils.smoothstep(f, 0.5, 1.3);
+    const ringFade = 1 - THREE.MathUtils.smoothstep(f, 0.3, 0.8);
     for (const r of rings) {
       r.g.visible = ringFade > 0.01;
       for (const c of r.g.children) {
