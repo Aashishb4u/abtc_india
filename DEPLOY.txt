@@ -1,0 +1,9 @@
+ABTC India - Next.js 15 (App Router). All pages static; no database or env vars needed.
+Requires Node.js 20+ (22 recommended).
+
+  npm ci
+  npm run build
+  npm start        # serves on port 3000 (set PORT to change)
+
+Hostinger/Node hosting panel: Framework Next.js, build "npm run build", start "npm start", entry point app root.
+Reverse proxy (nginx/Apache) to the Node port if on a VPS; run with PM2.

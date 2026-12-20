@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -10,29 +11,18 @@ import { RiseGrid } from "@/components/motion/RiseGrid";
 import { SplitCopy } from "@/components/motion/SplitCopy";
 import { SplitHeading } from "@/components/motion/SplitHeading";
 import { TiltCard } from "@/components/motion/TiltCard";
+import { MemberPhoto } from "@/components/ui/MemberPhoto";
+import { MemberModal } from "@/components/ui/MemberModal";
+import { BOARD, SUB, hasDetails, type Member } from "@/lib/committee";
 
 const light = "rounded-3xl border border-white/80 bg-white/70 p-6 shadow-glass backdrop-blur-xl sm:p-10 md:p-14";
 const dark = "rounded-3xl border border-white/10 bg-gradient-to-br from-midnight via-royal-navy to-royal-purple p-6 text-white shadow-glass-dark sm:p-10 md:p-14";
 
-const BOARD = [
-  ["President", "Smita Deo", "ABTC Executive Council", "badge", "/images/committee/committee-whatsapp-image-2026-06-07-at-12-44-56-pm-rolihc87n8cvvbs4u6or1bhw2htmd6j6t45sud0fc0.jpeg"],
-  ["Chairperson", "Anjali Joshi", "Governing Chair", "gavel", "/images/committee/committee-whatsapp-image-2026-06-07-at-12-44-55-pm-rolihc87n8cvvbs4u6or1bhw2htmd6j6t45sud0fc0.jpeg"],
-  ["Secretary", "Vandana Jagtap", "National Secretariat", "assignment", "/images/committee/committee-whatsapp-3image-2026-06-07-at-12-44-57-pm-rolihacj9kab83uv55vhwbyyvq2vxsbq4uutvt37og.jpeg"],
-  ["Treasurer", "Namrata Goud", "Financial Administration", "account_balance_wallet", "/images/committee/committee-whatsapp-image-2026-06-07-at-12-44-57-pm-rolihacj9kab83uv55vhwbyyvq2vxsbq4uutvt37og.jpeg"],
-  ["Education", "Deepaa Bhagwat", "Education incharge & school co-ordinator", "menu_book", "/images/committee/committee-whatsapp-image-2026-06-07-at-12-44-58-pm-rolih8guvw7qkvxlg528rcg1oyc5ie49gljux9600w.jpeg"],
-  ["Education", "Bina Chetty", "Education incharge & school co-ordinator", "school", "/images/committee/committee-whatsapp1-image-2026-06-07-at-12-44-58-pm-rolih7j0p26g99yylmnm6uol3kgsap0j4gwdfz7e74.jpeg"],
-  ["Programs", "Rashmi Tapkir", "Program in charge", "event_seat", "/images/committee/committee-whatsapp-image-2026-06-07-at-12-44-59-pm-rolih6l6i855xo0br48zmcx4i6lf2zwssc8vyp8sdc.jpeg"],
-  ["Programs", "Geeta Pardeshi", "Program in charge", "campaign", "/images/committee/committee-file-00000000b0c87209a92408bf5a0fe391-rollqabby6g6crwqy8iqrb3grben1hsxvy5lcpm36o.png"],
-] as const;
-
-const SUB = [
-  ["Madhuri Bhandare", "Practical syllabus review board", "/images/committee/committee-whatsapp-image-2026-06-07-at-12-45-00-pm-rolih3rnxq1ayu4f7l13wvmqq0zbfwllryafivcyw0.jpeg"],
-  ["Rakhee Rathod", "Curriculum & student evaluation", "/images/committee/committee-whatsapp2-image-2026-06-07-at-12-44-59-pm-rolih4pi4k2lag3223fqhde7beuonlpc42xx05bkps.jpeg"],
-] as const;
-
 export function CommitteePage() {
+  const [open, setOpen] = useState<Member | null>(null);
   return (
     <div className="space-y-16 md:space-y-24">
+      <MemberModal member={open} onClose={() => setOpen(null)} />
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <PanelShell className={`${light} text-center`}>
           <Badge>Executive leadership & governance</Badge>
@@ -101,18 +91,30 @@ export function CommitteePage() {
             <span className="w-fit rounded-lg bg-ice-blue px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-royal-navy">Elected term</span>
           </div>
           <RiseGrid className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {BOARD.map(([role, name, note, icon, src]) => (
-              <TiltCard key={name} max={5} spotlight={false} className="overflow-hidden rounded-2xl border border-white bg-white p-4 shadow-glass">
+            {BOARD.map((m) => (
+              <TiltCard key={m.name} max={5} spotlight={false} className="flex flex-col overflow-hidden rounded-2xl border border-white bg-white p-4 shadow-glass">
                 <div className="relative overflow-hidden rounded-xl">
-                  <span className="absolute left-2 top-2 z-10 rounded bg-royal-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">{role}</span>
-                  <img alt={name} src={src} className="aspect-[4/5] w-full object-cover transition duration-500 hover:scale-[1.03]" />
+                  <span className="absolute left-2 top-2 z-10 rounded bg-royal-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">{m.role}</span>
+                  <MemberPhoto member={m} className="aspect-[4/5] w-full transition duration-500 hover:scale-[1.03]" />
                 </div>
-                <h3 className="mt-3 font-display text-lg font-bold text-royal-navy">{name}</h3>
-                <p className="text-xs font-bold uppercase tracking-wider text-electric-blue">{role}</p>
-                <p className="mt-3 flex items-center justify-between border-t border-ice-blue pt-2 text-xs text-text-subtle">
-                  {note}
-                  <Icon name={icon} className="text-base" />
-                </p>
+                <h3 className="mt-3 font-display text-lg font-bold text-royal-navy">{m.name}</h3>
+                <p className="text-xs font-bold uppercase tracking-wider text-electric-blue">{m.role}</p>
+                {m.intro && <p className="mt-2 line-clamp-3 text-xs leading-5 text-text-subtle">{m.intro}</p>}
+                <div className="mt-auto pt-3">
+                  {hasDetails(m) && (
+                    <button
+                      type="button"
+                      onClick={() => setOpen(m)}
+                      className="mb-3 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-electric-blue transition hover:text-royal-navy"
+                    >
+                      Show more <Icon name="arrow_forward" className="text-base" />
+                    </button>
+                  )}
+                  <p className="flex items-center justify-between border-t border-ice-blue pt-2 text-xs text-text-subtle">
+                    {m.note}
+                    <Icon name={m.icon} className="text-base" />
+                  </p>
+                </div>
               </TiltCard>
             ))}
           </RiseGrid>
@@ -125,14 +127,14 @@ export function CommitteePage() {
             Sub Committee for the Year 2026–2029
           </SplitHeading>
           <RiseGrid className="mx-auto mt-8 grid max-w-4xl gap-5 md:grid-cols-2">
-            {SUB.map(([name, role, src]) => (
-              <TiltCard key={name} max={4} spotlight={false} className="flex flex-col items-center gap-5 rounded-2xl border border-white bg-white p-5 shadow-glass sm:flex-row">
-                <img alt={name} src={src} className="aspect-[4/5] w-40 rounded-xl object-cover" />
+            {SUB.map((m) => (
+              <TiltCard key={m.name} max={4} spotlight={false} className="flex flex-col items-center gap-5 rounded-2xl border border-white bg-white p-5 shadow-glass sm:flex-row">
+                <MemberPhoto member={m} className="aspect-[4/5] w-40 rounded-xl" />
                 <div className="text-center sm:text-left">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-electric-blue">Sub committee</span>
-                  <h3 className="font-display text-xl font-bold text-royal-navy">{name}</h3>
+                  <h3 className="font-display text-xl font-bold text-royal-navy">{m.name}</h3>
                   <p className="mt-1 text-sm text-text-subtle">Member · 2026–2029</p>
-                  <p className="mt-3 text-sm text-text-subtle">{role}</p>
+                  <p className="mt-3 text-sm text-text-subtle">{m.note}</p>
                 </div>
               </TiltCard>
             ))}
