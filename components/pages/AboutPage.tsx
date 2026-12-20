@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { PhotoFrame } from "@/components/ui/PhotoFrame";
 import { Icon } from "@/components/ui/Icon";
-import { ParallaxImage } from "@/components/motion/ParallaxImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { SplitCopy } from "@/components/motion/SplitCopy";
 import { PanelShell } from "@/components/motion/PanelShell";
@@ -170,55 +169,6 @@ export function AboutPage() {
             </div>
           </TiltCard>
         </RiseGrid>
-        </PanelShell>
-      </section>
-
-      <section id="benefactor" className="mx-auto max-w-7xl px-4 sm:px-6">
-        <PanelShell className={dark}>
-        <div className="pointer-events-none absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-electric-blue/20 blur-3xl" />
-        <div className="relative">
-          <Badge dark>International benefactor & mentor</Badge>
-          <SplitHeading type="words" className="mt-3 font-display text-3xl font-bold sm:text-4xl">
-            Joan Thorneycroft MBE
-          </SplitHeading>
-          <p className="mt-2 max-w-2xl text-white/70">
-            The visionary leader instrumental in introducing CIDESCO International standards and establishing the official Indian section.
-          </p>
-          <div className="mt-8 grid items-center gap-8 rounded-3xl border border-white/15 bg-white/5 p-6 backdrop-blur-md md:p-10 lg:grid-cols-12">
-            <div className="text-center lg:col-span-4">
-              <TiltCard max={4} spotlight={false} className="mx-auto max-w-xs overflow-hidden rounded-xl border-2 border-electric-blue/40">
-                <ParallaxImage
-                  src="/images/about/maya-paranjapye-founder-portrait.jpg"
-                  alt="Joan Thorneycroft MBE"
-                  className="aspect-[4/5] h-auto grayscale transition duration-700 hover:grayscale-0"
-                  speed={3}
-                />
-              </TiltCard>
-              <p className="mt-4 font-display text-lg font-bold">Joan Thorneycroft MBE</p>
-              <p className="text-sm text-white/60">Board member, CIDESCO International</p>
-            </div>
-            <div className="space-y-4 border-l-2 border-electric-blue pl-6 lg:col-span-8">
-              <SplitCopy className="text-base leading-relaxed text-white/90">
-                <p>
-                  ABTC is grateful to her for helping us get CIDESCO section in India. Having begun her beauty career in 1934 at large London cosmetic house Rubenstein, Joan went on to work as a therapist and trainer, running her own beauty school in Kent for many years. She was also a founder member of associations Babtac in 1977 and BISA in 1998, but is perhaps best known for her work on the board of Cidesco, which saw her travel the world to implement international standards for beauty therapy.
-                </p>
-              </SplitCopy>
-              <SplitCopy className="text-base leading-relaxed text-white/70">
-                <p>
-                  This series of achievements even led to Thorneycroft being awarded an MBE in 2013 for her role in developing the profession. After joining Cidesco in 1984, Joan&apos;s work took her across the Far East, Africa and India. She gradually established treatment standards that were viable on an international level, winning over the local associations and educators in each country one by one.
-                </p>
-              </SplitCopy>
-              <RiseGrid className="grid grid-cols-3 gap-3 pt-2">
-                {[["1934", "Career inception"], ["1984", "Joined CIDESCO"], ["MBE", "2013 honour"]].map(([y, l]) => (
-                  <div key={y} className="rounded-lg border border-white/10 bg-white/5 p-3 text-center">
-                    <p className="font-display text-xl font-bold text-secondary-fixed">{y}</p>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">{l}</p>
-                  </div>
-                ))}
-              </RiseGrid>
-            </div>
-          </div>
-        </div>
         </PanelShell>
       </section>
 
