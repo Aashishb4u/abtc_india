@@ -15,11 +15,10 @@ import { cn } from "@/lib/utils";
 const light = "rounded-3xl border border-white/80 bg-white/70 p-6 shadow-glass backdrop-blur-xl sm:p-10 md:p-14";
 const dark = "rounded-3xl border border-white/10 bg-gradient-to-br from-midnight via-royal-navy to-royal-purple p-6 text-white shadow-glass-dark sm:p-10 md:p-14";
 
-const CITIES = ["All", "Pune", "Mumbai", "Nashik", "Kakinada", "Rajahmundry", "Kolhapur", "Solapur", "Ratnagiri"];
+const CITIES = ["All", "Pune", "Mumbai", "Nashik", "Kakinada", "Rajahmundry", "Kolhapur", "Solapur", "Sangli", "Kalaburagi"];
 
 const SCHOOLS: { city: string; name: string; address: string; phone: string }[] = [
   { city: "Kakinada", name: "Mina Cosmetology & Wellness Academy", address: "2-27-24, JM's CNR Tower, Gokul St, Srinagar, Kakinada, A.P. 533002", phone: "9848464934, 9052599118" },
-  { city: "Pune", name: "A.S. Academy of Beauty (Sarika Pawar / Alka Kulkarni)", address: "1320, opp. Modern High School, J.M. Road, Shivajinagar, Pune 411005", phone: "9975754193, 8308337224" },
   { city: "Pune", name: "Shri Manilal Nanavati Vocational Institute for Women", address: "Karve Nagar, Pune 411052", phone: "9049685922, 9822887966" },
   { city: "Rajahmundry", name: "Jaasmine's Beauty School (Rama Chandana Murli R.)", address: "Danavipeta, Rajahmundry, Andhra Pradesh 533103", phone: "9885166799 · WhatsApp 8341188186" },
   { city: "Pune", name: "Dr. Cyrus Poonawalla Skill Development Center", address: "Veer Savarkar Building, Camp, Pune 411001", phone: "7507507641" },
@@ -28,15 +27,17 @@ const SCHOOLS: { city: string; name: string; address: string; phone: string }[] 
   { city: "Pune", name: "Blaze Beauty Academy (Smita Deo)", address: "Kshitij Apartment, Erandwane, Pune 411004", phone: "9890744545" },
   { city: "Kakinada", name: "Institute of Beauty & Hair Sciences", address: "JM's CNR Tower, Gokul Street, Srinagar, Kakinada 533003", phone: "9848464934 / 9440318448" },
   { city: "Pune", name: "Fillit Institute of Beauty Management (Prachi Chopade)", address: "Parvati Building, Shashtri Road, Pune 411030", phone: "9503264583" },
-  { city: "Pune", name: "Orchid Beauty Skin & Hair Academy (Smita Deshpande)", address: "Kulashree Building, Kothrud, Pune 411036", phone: "9822651303" },
-  { city: "Nashik", name: "Saundaryasparsh Beauty Clinic (Ratna Kapadnis / Vandana Jagtap)", address: "Ratnadeep Apartment, Panchvati, Nashik", phone: "9860301750 / 9423181364" },
-  { city: "Pune", name: "Sejal International Academy (Ajita Surve)", address: "Todkar Landmark, Pune–Satara Road, Pune 411037", phone: "9370645190" },
   { city: "Pune", name: "Midas (Anjali Joshi)", address: "Shanhari Apartments, Bajirao Road, Pune 411002", phone: "9822272542" },
-  { city: "Pune", name: "Lees Beauty Center & Spa (Leena Khandekar)", address: "Kalpana Tarang, Erandwane, Pune 411004", phone: "9822333827" },
   { city: "Kolhapur", name: "Ava Beauty Institute & Spa (Rashmi Bhosale)", address: "Atharva Empire, Tarabai Park, Kolhapur 416003", phone: "9923810777" },
   { city: "Mumbai", name: "Identity Hair & Beauty Institute (Aparna Jadhav)", address: "Singh Estate, Kandivali (E), Mumbai 400101", phone: "9819633206 / 9320031204" },
-  { city: "Solapur", name: "Suvarna Beauty Clinic & Spa (Sunanda Maharana)", address: "Bhawani Peth, Solapur 413002", phone: "9370773059 / 9595903059" },
-  { city: "Ratnagiri", name: "Royal n' Plush Spa & Beauty Salon (Pragati Waje)", address: "Arihant Tower, Malnaka, Ratnagiri 415612", phone: "9623181998 / 9834076098" },
+  { city: "Pune", name: "Silk Beauty Parlour & Institute (Rashmi Tapkir)", address: "Sector 21, Scheme 10, Building 6/9, Sneh Society, Yamunanagar, Nigdi, Pune 411044", phone: "+91 8983211181" },
+  { city: "Pune", name: "Srushti Beauty Parlour & Training Inst. (Radhika Dhide)", address: "592 Narayan Peth, Shiv Shakti Apartment, Flat 101, 1st Floor, near Kanyashala School, Kelkar Road, Pune 411030", phone: "9850147110" },
+  { city: "Pune", name: "Beauty Town Salon & Academy (Kajal Chandgude)", address: "Prithvi Apartment, near Sahyadri Hospital, above Ganesh Medical, Hadapsar, Pune 411028", phone: "+91 9881407276" },
+  { city: "Pune", name: "New Shreya's Beauty Parlour (Suvarna Muke)", address: "Shop No. 2, Karandewasti, Wada Road, Rajgurunagar, Tal. Khed, Dist. Pune", phone: "+91 7744092859 / +91 9834104616" },
+  { city: "Solapur", name: "Priyanka Beauty Academy (Madhumati Patil)", address: "Yashojivan Hospital, opposite bus depot, Miraj-Pandharpur Road, Sangola, Dist. Solapur 413307", phone: "+91 9420636737" },
+  { city: "Sangli", name: "Asmita's Beauty Salon & Academy (Asmita Prashant Bhate)", address: "T1 & T2 Urmila Empire, above Golden Biryani, Amrai Road, Sangli 416416", phone: "7798933033 / 9822046912" },
+  { city: "Kalaburagi", name: "Beautic Salon and Academy (Rohini Kamlapurkar)", address: "Kalaburagi (Gulbarga), Karnataka 585101", phone: "8472262817 / 9901176866" },
+  { city: "Kolhapur", name: "Vaishnavi Beauty Care Centre and Academy (Sujata Sutar)", address: "Vedyuta Residency, opposite Chougule Dairy, Surabhi Colony, Sanglinaka, Ichalkaranji, Dist. Kolhapur 416115", phone: "8668917066" },
 ];
 
 export function AccreditationsPage() {

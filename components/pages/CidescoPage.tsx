@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge } from "@/components/ui/Badge";
-import { PhotoFrame } from "@/components/ui/PhotoFrame";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Magnetic } from "@/components/motion/Magnetic";
@@ -68,8 +67,8 @@ export function CidescoPage() {
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <PanelShell className={light}>
         <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-electric-blue/15 blur-3xl" />
-        <div className="relative grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="space-y-6 lg:col-span-7">
+        <div className="relative">
+          <div className="space-y-6">
             <Reveal>
               <Badge>Swiss accreditation · Founded 1946</Badge>
             </Reveal>
@@ -90,17 +89,6 @@ export function CidescoPage() {
                 </TiltCard>
               ))}
             </RiseGrid>
-          </div>
-          <div className="lg:col-span-5">
-            <TiltCard max={5} spotlight={false} className="overflow-hidden rounded-3xl">
-              <PhotoFrame
-                src="/images/events/clinical-session.jpg"
-                alt="Faculty leading a clinical demonstration for delegates at an ABTC session."
-                caption="Clinical demonstration"
-                className="aspect-[5/4] sm:aspect-[4/5]"
-                position="object-[center_40%]"
-              />
-            </TiltCard>
           </div>
         </div>
         </PanelShell>

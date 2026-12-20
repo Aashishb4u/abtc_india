@@ -63,8 +63,8 @@ export function CommitteePage() {
               </SplitCopy>
               <RiseGrid className="grid gap-3 sm:grid-cols-3">
                 {[
-                  ["Institutional roots", "Founded the ABTC national body", "account_balance"],
-                  ["CIDESCO section", "India affiliation FI1552", "verified_user"],
+                  ["Institutional roots", "Founded the ABTC national body 1986", "account_balance"],
+                  ["CIDESCO section", "India affiliated in 1992", "verified_user"],
                   ["National benchmark", "Curriculum and diplomas", "military_tech"],
                 ].map(([t, b, icon]) => (
                   <div key={t} className="rounded-xl border border-ice-blue bg-white p-4">
